@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#001D41" />
+  <title>ferrywaze — Live 3D NYC Ferry Map</title>
+
+  <!-- Fonts matching subwaze.io crisp grotesque + geometric wordmark -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
+
+  <!-- MapLibre GL JS -->
+  <link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet" />
+  <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+
+  <!-- Three.js for true 3D catamaran ferries, wakes, and shuttle buses -->
+  <script src="https://unpkg.com/three@0.160.0/build/three.min.js"></script>
+
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- Full-bleed 3D harbor map canvas -->
+  <div id="map" role="application" aria-label="Interactive 3D NYC Ferry map"></div>
+
+  <!-- Projected HTML overlay layer for crisp callout pills & landing labels -->
+  <div id="map-overlay" aria-hidden="false"></div>
+
+  <!-- Subtle compass/loading banner if needed -->
+  <div id="boot-banner" class="boot-banner" role="status" aria-live="polite">
+    <span class="dot live"></span>
+    <span>Loading harbor chart…</span>
+  </div>
+
+  <!-- Top-Left Floating Frosted Card (subwaze-style push navigation) -->
+  <aside id="left-card" class="left-card" aria-label="ferrywaze panel">
+    <div id="card-content" class="card-content"></div>
+  </aside>
+
+  <!-- Top-Right Compact Follow / Ride-Along HUD Card -->
+  <div id="follow-hud" class="follow-hud hidden" role="region" aria-label="Following vessel"></div>
+
+  <!-- Right-Side Floating Zoom Controls (+ / -) -->
+  <div id="zoom-controls" class="zoom-controls" role="group" aria-label="Map zoom controls">
+    <button id="btn-zoom-in" class="zoom-btn" type="button" title="Zoom in (+)" aria-label="Zoom in">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true">
+        <path d="M12 5v14M5 12h14"/>
+      </svg>
+    </button>
+    <div class="zoom-divider" aria-hidden="true"></div>
+    <button id="btn-zoom-out" class="zoom-btn" type="button" title="Zoom out (−)" aria-label="Zoom out">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true">
+        <path d="M5 12h14"/>
+      </svg>
+    </button>
+  </div>
+
+  <!-- Toast feedback (reports, saved piers, geolocation) -->
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+  <!-- Bottom-Left Brand Mark (collapses / opens quick about) -->
+  <button id="brand-fab" class="brand-fab" type="button" title="About ferrywaze" aria-label="About ferrywaze">
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <path d="M5 12.2L12 5.2L19 12.2" stroke="white" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" opacity="0"/>
+      <rect x="6.2" y="5" width="11.6" height="2.8" rx="1.2" fill="#FFFFFF"/>
+      <rect x="6.2" y="5" width="2.8" height="10.2" rx="1.2" fill="#FFFFFF"/>
+      <rect x="6.2" y="9.8" width="9" height="2.5" rx="1.2" fill="#FFFFFF"/>
+      <path d="M4.2 17.6C5.8 16.4 7.4 16.4 9 17.6C10.6 18.8 12.2 18.8 13.8 17.6C15.4 16.4 17 16.4 18.6 17.6C19.2 18 19.6 18.2 20 18.2" stroke="#FFFFFF" stroke-width="2.1" stroke-linecap="round"/>
+    </svg>
+  </button>
+
+  <!-- Popover for Layers ("What the map shows") -->
+  <div id="layers-popover" class="popover hidden" role="dialog" aria-label="What the map shows"></div>
+
+  <!-- Popover for Time Scrubber (when clicking the clock in the bottom bar) -->
+  <div id="time-popover" class="popover time-popover hidden" role="dialog" aria-label="Harbor time"></div>
+
+  <!-- Bottom-Center Floating Pill Toolbar -->
+  <nav id="bottom-bar" class="bottom-bar" aria-label="Map controls">
+    <button id="btn-near-me" class="bar-primary-btn" type="button" title="Near me (N)">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+        <path d="M21 3L3 10.5l7.5 3L13.5 21 21 3z"/>
+      </svg>
+      <span>Near me</span>
+    </button>
+
+    <button id="btn-clock" class="bar-clock" type="button" title="Change preview time">
+      <span id="clock-text">--:-- -- · ---</span>
+      <span id="feed-dot" class="dot live" title="Schedule live · Official NYC Ferry GTFS"></span>
+    </button>
+
+    <button id="btn-layers" class="bar-layers-btn" type="button" aria-expanded="false" aria-controls="layers-popover">
+      <span class="mini-icons" aria-hidden="true">
+        <span class="mini-bullet" style="background:#FF6B00"></span>
+        <span class="mini-bullet" style="background:#00839C"></span>
+        <span class="mini-bullet" style="background:#FFD100"></span>
+        <span class="mini-bullet" style="background:#D0006F"></span>
+        <span class="mini-bus" title="Shuttles"></span>
+      </span>
+      <span class="layers-label">Layers</span>
+    </button>
+
+    <button id="btn-compass" class="bar-compass hidden" type="button" title="Face north" aria-label="Face north">
+      <span class="compass-n">N</span>
+    </button>
+  </nav>
+
+  <!-- Official NYC Ferry GTFS schedule snapshot -->
+  <script src="data.js"></script>
+  <!-- 3D Harbor Map & Three.js vessel engine -->
+  <script src="map3d.js"></script>
+  <!-- Application state, router, scheduler & UI -->
+  <script src="app.js"></script>
+</body>
+</html>
