@@ -43,12 +43,12 @@
         if (layer.type === "background") {
           map.setPaintProperty(layer.id, "background-color", "#eae7e1");
         } else if (id.includes("water") && layer.type === "fill") {
-          map.setPaintProperty(layer.id, "fill-color", "#89cff0");
+          map.setPaintProperty(layer.id, "fill-color", "#b8ebd0");
         } else if (id.includes("waterway") && layer.type === "line") {
-          map.setPaintProperty(layer.id, "line-color", "#89cff0");
+          map.setPaintProperty(layer.id, "line-color", "#b8ebd0");
         } else if ((id.includes("park") || id.includes("landcover") || id.includes("wood") || id.includes("grass")) && layer.type === "fill") {
-          map.setPaintProperty(layer.id, "fill-color", "#39ff14");
-          map.setPaintProperty(layer.id, "fill-opacity", 0.92);
+          map.setPaintProperty(layer.id, "fill-color", "#a8ff8a");
+          map.setPaintProperty(layer.id, "fill-opacity", 0.9);
         } else if (id.includes("building") && layer.type === "fill") {
           map.setPaintProperty(layer.id, "fill-color", "#dcd9d2");
           map.setPaintProperty(layer.id, "fill-opacity", 0.85);
@@ -242,7 +242,7 @@
       metalness: 0.12
     });
     const shadowMat = new THREE.MeshBasicMaterial({
-      color: 0x3a7ca5,
+      color: 0x458c6c,
       transparent: true,
       opacity: 0.24,
       depthWrite: false
@@ -511,7 +511,7 @@
 
     setupLighting() {
       const ambient = new THREE.AmbientLight(0xf6f8fb, 0.95);
-      const hemi = new THREE.HemisphereLight(0xffffff, 0x89cff0, 0.78);
+      const hemi = new THREE.HemisphereLight(0xffffff, 0xb8ebd0, 0.78);
       const sun = new THREE.DirectionalLight(0xfffaf0, 1.15);
       sun.position.set(120, -160, 260);
       const fill = new THREE.DirectionalLight(0xcce2f7, 0.42);
@@ -1188,19 +1188,19 @@
       this.scene = new THREE.Scene();
       this.camera = new THREE.PerspectiveCamera(34, 268 / 148, 0.1, 30);
 
-      // Soft studio-harbor lighting tuned for baby blue water & white hulls
+      // Soft studio-harbor lighting tuned for pastel green water & white hulls
       const ambient = new THREE.AmbientLight(0xffffff, 0.92);
-      const hemi = new THREE.HemisphereLight(0xffffff, 0x89cff0, 0.85);
+      const hemi = new THREE.HemisphereLight(0xffffff, 0xb8ebd0, 0.85);
       const key = new THREE.DirectionalLight(0xfffaf0, 1.35);
       key.position.set(2.5, -2.2, 3.8);
-      const rim = new THREE.DirectionalLight(0xcceeff, 0.58);
+      const rim = new THREE.DirectionalLight(0xd9f7e8, 0.58);
       rim.position.set(-2.5, 2.2, 1.8);
       this.scene.add(ambient, hemi, key, rim);
 
       // Circular glossy harbor-water platform with gentle concentric ripple ring
       const waterDisc = new THREE.Mesh(
         new THREE.CircleGeometry(0.95, 48),
-        new THREE.MeshStandardMaterial({ color: 0x6ec3ec, roughness: 0.25, metalness: 0.1, transparent: true, opacity: 0.52 })
+        new THREE.MeshStandardMaterial({ color: 0x99dfb9, roughness: 0.25, metalness: 0.1, transparent: true, opacity: 0.55 })
       );
       waterDisc.position.z = -0.01;
       const ripple = new THREE.Mesh(
