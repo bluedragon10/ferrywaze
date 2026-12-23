@@ -606,9 +606,19 @@
     writeHashState();
   }
 
+  function setCardMinimized(min) {
+    const card = document.getElementById("left-card");
+    const mini = document.getElementById("card-mini-bar");
+    const btn = document.getElementById("btn-minimize-card");
+    card.classList.toggle("minimized", min);
+    mini.classList.toggle("hidden", !min);
+    btn.setAttribute("aria-expanded", String(!min));
+  }
+
   function openLanding(stopId, fly = true) {
     const stop = DATA.stops[stopId];
     if (!stop) return;
+    setCardMinimized(false);
     stopFollowing(true);
     pushView("landing");
     state.selectedStopId = stopId;
@@ -627,6 +637,7 @@
   function openVessel(vehicleId, autoFollow = true) {
     const v = state.vessels.find((x) => x.id === vehicleId);
     if (!v) return;
+    setCardMinimized(false);
     pushView("vessel");
     state.selectedVehicleId = vehicleId;
     state.selectedRouteId = null;
@@ -653,6 +664,7 @@
   }
 
   function openRouteDetail(routeId, fly = true) {
+    setCardMinimized(false);
     stopFollowing(true);
     pushView("routeDetail");
     state.selectedRouteId = routeId;
@@ -1636,6 +1648,14 @@
   document.getElementById("btn-compass").addEventListener("click", () => harborMap.faceNorth());
   document.getElementById("btn-zoom-in").addEventListener("click", () => harborMap.zoomBy(0.8));
   document.getElementById("btn-zoom-out").addEventListener("click", () => harborMap.zoomBy(-0.8));
+  document.getElementById("btn-minimize-card").addEventListener("click", () => setCardMinimized(true));
+  document.getElementById("card-mini-bar").addEventListener("click", () => setCardMinimized(false));
+  document.getElementById("card-mini-bar").addEventListener("keydown", (e) => {
+    if (e.key === "Enter" || e.key === " ") {
+      e.preventDefault();
+      setCardMinimized(false);
+    }
+  });
 
   document.getElementById("brand-fab").addEventListener("click", () => {
     closePopovers();
