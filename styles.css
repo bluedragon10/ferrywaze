@@ -433,6 +433,70 @@ button {
   display: flex;
   flex-direction: column;
   overflow: hidden;
+  transition: width 0.18s ease, border-radius 0.18s ease;
+}
+
+.left-card.minimized {
+  width: auto;
+  border-radius: var(--radius-pill);
+}
+
+.left-card.minimized #btn-minimize-card,
+.left-card.minimized #card-content {
+  display: none;
+}
+
+.card-min-btn {
+  position: absolute;
+  top: 11px;
+  right: 11px;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--bg-subtle);
+  color: var(--text-secondary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 4;
+  transition: background 0.12s ease, color 0.12s ease, transform 0.08s ease;
+}
+
+.card-min-btn:hover {
+  background: var(--bg-subtle-hover);
+  color: var(--text-primary);
+}
+
+.card-min-btn:active {
+  transform: scale(0.92);
+}
+
+.card-mini-bar {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 40px;
+  padding: 0 7px 0 13px;
+  cursor: pointer;
+  user-select: none;
+}
+
+.card-mini-bar:hover .mini-plus {
+  background: var(--bg-subtle-hover);
+  color: var(--text-primary);
+}
+
+.mini-wordmark {
+  font-family: var(--font-display);
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  color: var(--bg-ink);
+}
+
+.mini-plus {
+  position: static;
+  margin-left: 2px;
 }
 
 .card-content {
@@ -456,6 +520,7 @@ button {
   align-items: baseline;
   justify-content: space-between;
   margin-bottom: 10px;
+  padding-right: 32px;
 }
 
 .wordmark {
@@ -718,6 +783,7 @@ button {
   align-items: flex-start;
   gap: 8px;
   margin-bottom: 10px;
+  padding-right: 32px;
 }
 
 .back-btn {
