@@ -35,6 +35,20 @@
 
   <!-- Top-Left Floating Frosted Card (subwaze-style push navigation) -->
   <aside id="left-card" class="left-card" aria-label="ferrywaze panel">
+    <button id="btn-minimize-card" class="card-min-btn" type="button" title="Minimize menu" aria-label="Minimize menu" aria-expanded="true">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" aria-hidden="true">
+        <path d="M5 12h14"/>
+      </svg>
+    </button>
+    <div id="card-mini-bar" class="card-mini-bar hidden" role="button" tabindex="0" title="Expand ferrywaze menu" aria-label="Expand ferrywaze menu">
+      <span class="dot live"></span>
+      <span class="mini-wordmark">ferrywaze</span>
+      <span class="card-min-btn mini-plus" aria-hidden="true">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round">
+          <path d="M12 5v14M5 12h14"/>
+        </svg>
+      </span>
+    </div>
     <div id="card-content" class="card-content"></div>
   </aside>
 
