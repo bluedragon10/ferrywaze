@@ -260,7 +260,8 @@
     reports: [],
     vessels: [],
     layersOpen: false,
-    timeOpen: false
+    timeOpen: false,
+    polarMode: false
   };
 
   function getActiveClock() {
@@ -1189,7 +1190,7 @@
       if (previewBox && window.VesselPreview3D) {
         if (!activePreview || activePreview.vehicleId !== v.id) {
           clearVesselPreview();
-          activePreview = new window.VesselPreview3D(v);
+          activePreview = new window.VesselPreview3D(v, state.polarMode);
         }
         previewBox.insertBefore(activePreview.el, previewBox.firstChild);
       }
@@ -1621,7 +1622,121 @@
     if (state.layersOpen) renderLayersPopover();
   }
 
+  // ===== Polar Express Mode (snowfall, midnight harbor, golden boats & bell chime) =====
+  const snowCanvas = document.getElementById("snow-canvas");
+  let snowRaf = null;
+  let snowFlakes = [];
+
+  function initSnowFlakes(w, h) {
+    const count = Math.min(180, Math.max(85, Math.round((w * h) / 9500)));
+    snowFlakes = Array.from({ length: count }, () => ({
+      x: Math.random() * w,
+      y: Math.random() * h,
+      r: 0.9 + Math.random() * 2.8,
+      vy: 0.55 + Math.random() * 1.45,
+      vx: (Math.random() - 0.5) * 0.45,
+      phase: Math.random() * Math.PI * 2,
+      gold: Math.random() < 0.08,
+      alpha: 0.42 + Math.random() * 0.5
+    }));
+  }
+
+  function startSnowfall() {
+    snowCanvas.classList.remove("hidden");
+    const resize = () => {
+      snowCanvas.width = window.innerWidth;
+      snowCanvas.height = window.innerHeight;
+      if (!snowFlakes.length) initSnowFlakes(snowCanvas.width, snowCanvas.height);
+    };
+    resize();
+    window.addEventListener("resize", resize);
+    snowCanvas._resizeFn = resize;
+    const ctx = snowCanvas.getContext("2d");
+
+    const draw = (now) => {
+      if (!state.polarMode) return;
+      const w = snowCanvas.width;
+      const h = snowCanvas.height;
+      ctx.clearRect(0, 0, w, h);
+      const t = now / 1000;
+      for (const f of snowFlakes) {
+        f.y += f.vy;
+        f.x += f.vx + Math.sin(t * 0.9 + f.phase) * 0.35;
+        if (f.y > h + 6) {
+          f.y = -6;
+          f.x = Math.random() * w;
+        }
+        if (f.x < -6) f.x = w + 6;
+        if (f.x > w + 6) f.x = -6;
+        ctx.beginPath();
+        ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+        if (f.gold) {
+          const twinkle = 0.55 + 0.45 * Math.sin(t * 4.5 + f.phase);
+          ctx.fillStyle = `rgba(255, 224, 118, ${f.alpha * twinkle})`;
+        } else {
+          ctx.fillStyle = `rgba(244, 249, 255, ${f.alpha})`;
+        }
+        ctx.fill();
+      }
+      snowRaf = requestAnimationFrame(draw);
+    };
+    snowRaf = requestAnimationFrame(draw);
+  }
+
+  function stopSnowfall() {
+    if (snowRaf) cancelAnimationFrame(snowRaf);
+    snowRaf = null;
+    if (snowCanvas._resizeFn) {
+      window.removeEventListener("resize", snowCanvas._resizeFn);
+      snowCanvas._resizeFn = null;
+    }
+    snowCanvas.classList.add("hidden");
+  }
+
+  function playPolarBellChime() {
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      const ctx = new AC();
+      const notes = [1318.5, 1568.0, 2093.0]; // Soft E6 - G6 - C7 sleigh-bell shimmer
+      notes.forEach((freq, i) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = "triangle";
+        osc.frequency.setValueAtTime(freq, ctx.currentTime + i * 0.085);
+        gain.gain.setValueAtTime(0.0001, ctx.currentTime + i * 0.085);
+        gain.gain.exponentialRampToValueAtTime(0.045, ctx.currentTime + i * 0.085 + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + i * 0.085 + 0.55);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(ctx.currentTime + i * 0.085);
+        osc.stop(ctx.currentTime + i * 0.085 + 0.6);
+      });
+    } catch (e) {}
+  }
+
+  function setPolarMode(enabled) {
+    state.polarMode = Boolean(enabled);
+    document.body.classList.toggle("polar-mode", state.polarMode);
+    const btn = document.getElementById("btn-polar");
+    btn.setAttribute("aria-pressed", String(state.polarMode));
+    harborMap.setPolarMode(state.polarMode);
+    if (activePreview) activePreview.setPolarMode(state.polarMode);
+    if (state.polarMode) {
+      startSnowfall();
+      playPolarBellChime();
+      showToast("All aboard! Polar Express mode on ❄");
+    } else {
+      stopSnowfall();
+      showToast("Back to daylight harbor");
+    }
+  }
+
   // ===== Wire Bottom Bar & Global Controls =====
+  document.getElementById("btn-polar").addEventListener("click", () => {
+    setPolarMode(!state.polarMode);
+  });
+
   document.getElementById("btn-layers").addEventListener("click", (e) => {
     e.stopPropagation();
     const next = !state.layersOpen;
@@ -1735,6 +1850,10 @@
       case "n":
       case "N":
         document.getElementById("btn-near-me").click();
+        break;
+      case "p":
+      case "P":
+        setPolarMode(!state.polarMode);
         break;
       case "?":
         pushView("about");
