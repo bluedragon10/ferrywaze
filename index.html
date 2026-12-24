@@ -27,6 +27,9 @@
   <!-- Projected HTML overlay layer for crisp callout pills & landing labels -->
   <div id="map-overlay" aria-hidden="false"></div>
 
+  <!-- Polar Express Mode snowfall overlay -->
+  <canvas id="snow-canvas" class="snow-canvas hidden" aria-hidden="true"></canvas>
+
   <!-- Subtle compass/loading banner if needed -->
   <div id="boot-banner" class="boot-banner" role="status" aria-live="polite">
     <span class="dot live"></span>
@@ -113,6 +116,11 @@
         <span class="mini-bus" title="Shuttles"></span>
       </span>
       <span class="layers-label">Layers</span>
+    </button>
+
+    <button id="btn-polar" class="bar-polar-btn" type="button" title="Toggle Polar Express mode (P)" aria-pressed="false">
+      <span class="polar-icon" aria-hidden="true">❄</span>
+      <span class="polar-label">Polar Express</span>
     </button>
 
     <button id="btn-compass" class="bar-compass hidden" type="button" title="Face north" aria-label="Face north">
