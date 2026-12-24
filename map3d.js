@@ -32,8 +32,8 @@
     "4", "18", "19", "8", "20", "11", "24", "120", "90", "89", "118", "23", "112", "141", "88"
   ]);
 
-  // Restyle CARTO Positron vector layers to match subwaze.io's calm daylight palette
-  function applySubwazePalette(map) {
+  // Restyle CARTO Positron vector layers between calm daytime and Polar Express winter night
+  function applySubwazePalette(map, isPolar = false) {
     const style = map.getStyle();
     if (!style || !style.layers) return;
 
@@ -41,29 +41,30 @@
       const id = layer.id.toLowerCase();
       try {
         if (layer.type === "background") {
-          map.setPaintProperty(layer.id, "background-color", "#eae7e1");
+          map.setPaintProperty(layer.id, "background-color", isPolar ? "#e8f1fa" : "#eae7e1");
         } else if (id.includes("water") && layer.type === "fill") {
-          map.setPaintProperty(layer.id, "fill-color", "#89cff0");
+          map.setPaintProperty(layer.id, "fill-color", isPolar ? "#0c2138" : "#89cff0");
         } else if (id.includes("waterway") && layer.type === "line") {
-          map.setPaintProperty(layer.id, "line-color", "#89cff0");
+          map.setPaintProperty(layer.id, "line-color", isPolar ? "#0c2138" : "#89cff0");
         } else if ((id.includes("park") || id.includes("landcover") || id.includes("wood") || id.includes("grass")) && layer.type === "fill") {
-          map.setPaintProperty(layer.id, "fill-color", "#a8ff8a");
-          map.setPaintProperty(layer.id, "fill-opacity", 0.9);
+          map.setPaintProperty(layer.id, "fill-color", isPolar ? "#f5faff" : "#a8ff8a");
+          map.setPaintProperty(layer.id, "fill-opacity", isPolar ? 0.94 : 0.9);
         } else if (id.includes("building") && layer.type === "fill") {
-          map.setPaintProperty(layer.id, "fill-color", "#dcd9d2");
-          map.setPaintProperty(layer.id, "fill-opacity", 0.85);
+          map.setPaintProperty(layer.id, "fill-color", isPolar ? "#28415e" : "#dcd9d2");
+          map.setPaintProperty(layer.id, "fill-opacity", 0.88);
         } else if (id.includes("road") && layer.type === "line") {
           if (id.includes("motorway") || id.includes("trunk") || id.includes("primary")) {
-            map.setPaintProperty(layer.id, "line-color", "#f7f5f0");
+            map.setPaintProperty(layer.id, "line-color", isPolar ? "#cfdfef" : "#f7f5f0");
           } else if (!id.includes("casing")) {
-            map.setPaintProperty(layer.id, "line-color", "#f2efe9");
+            map.setPaintProperty(layer.id, "line-color", isPolar ? "#dae7f5" : "#f2efe9");
           }
         } else if (layer.type === "symbol" && id.includes("place")) {
           if (id.includes("city") || id.includes("borough") || id.includes("state")) {
-            map.setPaintProperty(layer.id, "text-color", "#363b42");
-            map.setPaintProperty(layer.id, "text-halo-color", "rgba(255,255,255,0.85)");
+            map.setPaintProperty(layer.id, "text-color", isPolar ? "#eef6ff" : "#363b42");
+            map.setPaintProperty(layer.id, "text-halo-color", isPolar ? "rgba(10,24,42,0.88)" : "rgba(255,255,255,0.85)");
           } else {
-            map.setPaintProperty(layer.id, "text-color", "#5a616b");
+            map.setPaintProperty(layer.id, "text-color", isPolar ? "#c3d8ee" : "#5a616b");
+            map.setPaintProperty(layer.id, "text-halo-color", isPolar ? "rgba(10,24,42,0.75)" : "rgba(255,255,255,0.8)");
           }
         }
       } catch (e) {
@@ -71,45 +72,47 @@
       }
     }
 
-    // Add extruded 3D buildings layer for true Manhattan/Brooklyn/LIC/SI skyline feel
-    const sources = Object.keys(style.sources || {});
-    const vecSource = sources.find((s) => s.includes("carto") || s.includes("openmaptiles")) || sources[0];
-    if (vecSource && !map.getLayer("ferrywaze-3d-buildings")) {
-      const firstLabel = style.layers.find((l) => l.type === "symbol")?.id;
+    // Add (or restyle) extruded 3D buildings layer for true skyline feel
+    const buildingColors = isPolar
+      ? ["interpolate", ["linear"], ["coalesce", ["get", "render_height"], 14], 0, "#243d59", 45, "#2f4d6e", 120, "#3e6085", 250, "#6889ad"]
+      : ["interpolate", ["linear"], ["coalesce", ["get", "render_height"], 14], 0, "#dedbd4", 45, "#d4d0c8", 120, "#cbc7be", 250, "#c0bbb2"];
+
+    if (map.getLayer("ferrywaze-3d-buildings")) {
       try {
-        map.addLayer(
-          {
-            id: "ferrywaze-3d-buildings",
-            source: vecSource,
-            "source-layer": "building",
-            type: "fill-extrusion",
-            minzoom: 12.2,
-            paint: {
-              "fill-extrusion-color": [
-                "interpolate",
-                ["linear"],
-                ["coalesce", ["get", "render_height"], 14],
-                0, "#dedbd4",
-                45, "#d4d0c8",
-                120, "#cbc7be",
-                250, "#c0bbb2"
-              ],
-              "fill-extrusion-height": [
-                "interpolate",
-                ["linear"],
-                ["zoom"],
-                12.2, 0,
-                13.2, ["coalesce", ["get", "render_height"], 12]
-              ],
-              "fill-extrusion-base": ["coalesce", ["get", "render_min_height"], 0],
-              "fill-extrusion-opacity": 0.92,
-              "fill-extrusion-vertical-gradient": true
-            }
-          },
-          firstLabel
-        );
-      } catch (e) {
-        // Graceful fallback if building source-layer differs
+        map.setPaintProperty("ferrywaze-3d-buildings", "fill-extrusion-color", buildingColors);
+      } catch (e) {}
+    } else {
+      const sources = Object.keys(style.sources || {});
+      const vecSource = sources.find((s) => s.includes("carto") || s.includes("openmaptiles")) || sources[0];
+      if (vecSource) {
+        const firstLabel = style.layers.find((l) => l.type === "symbol")?.id;
+        try {
+          map.addLayer(
+            {
+              id: "ferrywaze-3d-buildings",
+              source: vecSource,
+              "source-layer": "building",
+              type: "fill-extrusion",
+              minzoom: 12.2,
+              paint: {
+                "fill-extrusion-color": buildingColors,
+                "fill-extrusion-height": [
+                  "interpolate",
+                  ["linear"],
+                  ["zoom"],
+                  12.2, 0,
+                  13.2, ["coalesce", ["get", "render_height"], 12]
+                ],
+                "fill-extrusion-base": ["coalesce", ["get", "render_min_height"], 0],
+                "fill-extrusion-opacity": 0.92,
+                "fill-extrusion-vertical-gradient": true
+              }
+            },
+            firstLabel
+          );
+        } catch (e) {
+          // Graceful fallback if building source-layer differs
+        }
       }
     }
   }
@@ -305,6 +308,7 @@
 
     const lowerWindows = new THREE.Mesh(new THREE.BoxGeometry(0.358, 0.66, 0.055), darkGlassMat);
     lowerWindows.position.set(0, -0.01, 0.245);
+    lowerWindows.name = "lowerWindows";
     group.add(lowerWindows);
 
     // Upper passenger deck
@@ -315,11 +319,62 @@
     // Upper wheelhouse / enclosed lounge with distinctive route-colored roof
     const wheelhouse = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.44, 0.085), darkGlassMat);
     wheelhouse.position.set(0, 0.04, 0.34);
+    wheelhouse.name = "wheelhouse";
     group.add(wheelhouse);
 
     const roof = new THREE.Mesh(new THREE.BoxGeometry(0.31, 0.50, 0.038), accentMat);
     roof.position.set(0, 0.02, 0.395);
+    roof.name = "roof";
     group.add(roof);
+
+    // Festive Polar Express glowing extras (hidden unless Polar Express mode is active)
+    const polarGroup = new THREE.Group();
+    polarGroup.name = "polarExtras";
+    polarGroup.visible = false;
+
+    const bulbGeo = new THREE.SphereGeometry(0.022, 6, 6);
+    const bulbColors = [0xffd966, 0xef4444, 0x22c55e, 0xfff3b0];
+    for (let i = -3; i <= 3; i++) {
+      const mat = new THREE.MeshBasicMaterial({ color: bulbColors[(i + 7) % bulbColors.length] });
+      const bL = new THREE.Mesh(bulbGeo, mat);
+      bL.position.set(-0.185, i * 0.1, 0.30);
+      const bR = new THREE.Mesh(bulbGeo, mat);
+      bR.position.set(0.185, i * 0.1, 0.30);
+      polarGroup.add(bL, bR);
+    }
+
+    // Golden bow headlamp beam shining across midnight water
+    const beamGeo = new THREE.ConeGeometry(0.34, 1.35, 16, 1, true);
+    beamGeo.rotateX(Math.PI);
+    const beamMat = new THREE.MeshBasicMaterial({
+      color: 0xffe484,
+      transparent: true,
+      opacity: 0.22,
+      side: THREE.DoubleSide,
+      depthWrite: false
+    });
+    const bowBeam = new THREE.Mesh(beamGeo, beamMat);
+    bowBeam.position.set(0, 1.15, 0.10);
+    polarGroup.add(bowBeam);
+
+    // Subtle festive gold roof rim
+    const goldTrim = new THREE.Mesh(
+      new THREE.BoxGeometry(0.33, 0.52, 0.014),
+      new THREE.MeshBasicMaterial({ color: 0xf5c542 })
+    );
+    goldTrim.position.set(0, 0.02, 0.422);
+    polarGroup.add(goldTrim);
+
+    group.add(polarGroup);
+
+    group.userData = {
+      routeColor: colorHex,
+      accentMat,
+      darkGlassMat,
+      wakeMat: null,
+      centerFoamMat: null,
+      polarGroup
+    };
 
     // White mast / radar arch + bow headlight + port/starboard nav lights
     const mast = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.03, 0.14), hullMat);
@@ -369,18 +424,43 @@
     const rightWake = new THREE.Mesh(armGeo, wakeMat);
     rightWake.position.set(0.24, -1.02, 0.012);
     rightWake.rotation.z = 0.22;
-    const centerFoam = new THREE.Mesh(new THREE.PlaneGeometry(0.22, 0.92), new THREE.MeshBasicMaterial({
+    const centerFoamMat = new THREE.MeshBasicMaterial({
       color: 0xeef7ff,
       transparent: true,
       opacity: 0.32,
       side: THREE.DoubleSide,
       depthWrite: false
-    }));
+    });
+    const centerFoam = new THREE.Mesh(new THREE.PlaneGeometry(0.22, 0.92), centerFoamMat);
     centerFoam.position.set(0, -0.84, 0.01);
     wakeGroup.add(leftWake, rightWake, centerFoam);
     group.add(wakeGroup);
 
+    if (group.userData) {
+      group.userData.wakeMat = wakeMat;
+      group.userData.centerFoamMat = centerFoamMat;
+    }
+
     return group;
+  }
+
+  function applyPolarStyleToVessel(group, isPolar) {
+    const ud = group && group.userData;
+    if (!ud || !ud.polarGroup) return;
+    ud.polarGroup.visible = isPolar;
+    if (ud.darkGlassMat) {
+      ud.darkGlassMat.color.setHex(isPolar ? 0xffd966 : 0x1c2c3d);
+      ud.darkGlassMat.emissive.setHex(isPolar ? 0xf59e0b : 0x000000);
+      ud.darkGlassMat.emissiveIntensity = isPolar ? 0.72 : 0;
+    }
+    if (ud.wakeMat) {
+      ud.wakeMat.color.setHex(isPolar ? 0xffe484 : 0xffffff);
+      ud.wakeMat.opacity = isPolar ? 0.62 : 0.46;
+    }
+    if (ud.centerFoamMat) {
+      ud.centerFoamMat.color.setHex(isPolar ? 0xffefc0 : 0xeef7ff);
+      ud.centerFoamMat.opacity = isPolar ? 0.42 : 0.32;
+    }
   }
 
   // Build a crisp 3D Rockaway Shuttle Bus mesh
@@ -444,6 +524,7 @@
       this.followZoom = null;
       this.smoothFollowBearing = null;
       this.lastFrameDt = 0.016;
+      this.polarMode = false;
       this.directionsGeoJSON = null;
       this.userLocation = null;
       this.reports = [];
@@ -669,6 +750,7 @@
         let entry = this.vehicleMeshes.get(v.id);
         if (!entry) {
           const group = v.type === "ferry" ? createCatamaranMesh(v.color) : createBusMesh(v.color);
+          applyPolarStyleToVessel(group, this.polarMode);
           this.scene.add(group);
           entry = { group, routeId: v.routeId, type: v.type, smoothBearing: v.bearing };
           this.vehicleMeshes.set(v.id, entry);
@@ -792,6 +874,22 @@
 
     setVehicles(vehicles) {
       this.setVehiclesFrame(vehicles, 0.016);
+    }
+
+    setPolarMode(enabled) {
+      this.polarMode = Boolean(enabled);
+      applySubwazePalette(this.map, this.polarMode);
+      if (this.map.getLayer("ferrywaze-route-casing-ferry")) {
+        this.map.setPaintProperty("ferrywaze-route-casing-ferry", "line-color", this.polarMode ? "#f5c542" : "#ffffff");
+        this.map.setPaintProperty("ferrywaze-route-casing-ferry", "line-opacity", this.polarMode ? 0.72 : 0.92);
+      }
+      if (this.map.getLayer("ferrywaze-dir-halo")) {
+        this.map.setPaintProperty("ferrywaze-dir-halo", "line-color", this.polarMode ? "#f5c542" : "#ffffff");
+      }
+      for (const entry of this.vehicleMeshes.values()) {
+        applyPolarStyleToVessel(entry.group, this.polarMode);
+      }
+      this.map.triggerRepaint();
     }
 
     setLayers(layers) {
@@ -1173,7 +1271,7 @@
 
   // Interactive 3D spinning showcase preview shown inside the vessel detail card
   class VesselPreview3D {
-    constructor(vehicle) {
+    constructor(vehicle, isPolar = false) {
       this.vehicleId = vehicle.id;
       this.disposed = false;
       this.rafId = null;
@@ -1188,32 +1286,44 @@
       this.scene = new THREE.Scene();
       this.camera = new THREE.PerspectiveCamera(34, 268 / 148, 0.1, 30);
 
-      // Soft studio-harbor lighting tuned for baby blue water & white hulls
-      const ambient = new THREE.AmbientLight(0xffffff, 0.92);
-      const hemi = new THREE.HemisphereLight(0xffffff, 0x89cff0, 0.85);
-      const key = new THREE.DirectionalLight(0xfffaf0, 1.35);
+      // Soft studio-harbor lighting tuned for daytime baby blue or Polar Express midnight
+      const ambient = new THREE.AmbientLight(isPolar ? 0xbad4f5 : 0xffffff, isPolar ? 0.85 : 0.92);
+      const hemi = new THREE.HemisphereLight(isPolar ? 0xdbeeff : 0xffffff, isPolar ? 0x0c2138 : 0x89cff0, isPolar ? 0.72 : 0.85);
+      const key = new THREE.DirectionalLight(isPolar ? 0xffe6a3 : 0xfffaf0, isPolar ? 1.4 : 1.35);
       key.position.set(2.5, -2.2, 3.8);
-      const rim = new THREE.DirectionalLight(0xcceeff, 0.58);
+      const rim = new THREE.DirectionalLight(isPolar ? 0x88bbee : 0xcceeff, 0.58);
       rim.position.set(-2.5, 2.2, 1.8);
       this.scene.add(ambient, hemi, key, rim);
 
       // Circular glossy harbor-water platform with gentle concentric ripple ring
-      const waterDisc = new THREE.Mesh(
-        new THREE.CircleGeometry(0.95, 48),
-        new THREE.MeshStandardMaterial({ color: 0x6ec3ec, roughness: 0.25, metalness: 0.1, transparent: true, opacity: 0.52 })
-      );
+      const waterMat = new THREE.MeshStandardMaterial({
+        color: isPolar ? 0x16385c : 0x6ec3ec,
+        roughness: 0.25,
+        metalness: 0.12,
+        transparent: true,
+        opacity: isPolar ? 0.75 : 0.52
+      });
+      const waterDisc = new THREE.Mesh(new THREE.CircleGeometry(0.95, 48), waterMat);
       waterDisc.position.z = -0.01;
-      const ripple = new THREE.Mesh(
-        new THREE.RingGeometry(0.68, 0.72, 48),
-        new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.42, side: THREE.DoubleSide })
-      );
+      const rippleMat = new THREE.MeshBasicMaterial({
+        color: isPolar ? 0xf5c542 : 0xffffff,
+        transparent: true,
+        opacity: isPolar ? 0.52 : 0.42,
+        side: THREE.DoubleSide
+      });
+      const ripple = new THREE.Mesh(new THREE.RingGeometry(0.68, 0.72, 48), rippleMat);
       ripple.position.z = 0.002;
+      this.waterMat = waterMat;
+      this.rippleMat = rippleMat;
+      this.ambient = ambient;
+      this.hemi = hemi;
+      this.key = key;
       this.ripple = ripple;
       this.scene.add(waterDisc, ripple);
 
       // Reuse the exact harbor 3D model!
       this.model = vehicle.type === "ferry" ? createCatamaranMesh(vehicle.color) : createBusMesh(vehicle.color);
-      // Scale cleanly to showcase the whole hull, windows, wheelhouse & nav lights
+      applyPolarStyleToVessel(this.model, isPolar);
       const halo = this.model.getObjectByName("selectionHalo");
       if (halo) halo.visible = false;
       const wake = this.model.getObjectByName("wakeGroup");
@@ -1282,6 +1392,17 @@
         this.rafId = requestAnimationFrame(loop);
       };
       this.rafId = requestAnimationFrame(loop);
+    }
+
+    setPolarMode(isPolar) {
+      this.ambient.color.setHex(isPolar ? 0xbad4f5 : 0xffffff);
+      this.hemi.color.setHex(isPolar ? 0xdbeeff : 0xffffff);
+      this.hemi.groundColor.setHex(isPolar ? 0x0c2138 : 0x89cff0);
+      this.key.color.setHex(isPolar ? 0xffe6a3 : 0xfffaf0);
+      this.waterMat.color.setHex(isPolar ? 0x16385c : 0x6ec3ec);
+      this.waterMat.opacity = isPolar ? 0.75 : 0.52;
+      this.rippleMat.color.setHex(isPolar ? 0xf5c542 : 0xffffff);
+      applyPolarStyleToVessel(this.model, isPolar);
     }
 
     dispose() {
