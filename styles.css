@@ -1464,6 +1464,158 @@ button {
   background: var(--bg-ink-hover);
 }
 
+/* ===== Polar Express Mode Snow Canvas ===== */
+.snow-canvas {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  pointer-events: none;
+  z-index: 6;
+}
+
+.bar-polar-btn {
+  height: 32px;
+  padding: 0 11px;
+  border-radius: var(--radius-pill);
+  background: var(--bg-subtle);
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-primary);
+  transition: background 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.bar-polar-btn:hover {
+  background: var(--bg-subtle-hover);
+}
+
+.bar-polar-btn .polar-icon {
+  font-size: 13px;
+  line-height: 1;
+}
+
+body.polar-mode {
+  --bg-card: rgba(11, 26, 46, 0.88);
+  --bg-card-solid: #0d2038;
+  --bg-subtle: rgba(255, 255, 255, 0.1);
+  --bg-subtle-hover: rgba(255, 255, 255, 0.17);
+  --bg-ink: #f5c542;
+  --bg-ink-hover: #ffd666;
+  --text-primary: #f2f7ff;
+  --text-secondary: #b9cde6;
+  --text-muted: #8aa5c7;
+  --border-light: rgba(210, 232, 255, 0.14);
+  --border-mid: rgba(210, 232, 255, 0.24);
+  --shadow-card: 0 12px 36px rgba(0, 8, 22, 0.55), 0 0 0 1px rgba(245, 197, 66, 0.2);
+  --shadow-pill: 0 8px 26px rgba(0, 8, 22, 0.5), 0 0 0 1px rgba(245, 197, 66, 0.18);
+  background: #0c2138;
+}
+
+body.polar-mode .left-card,
+body.polar-mode .follow-hud,
+body.polar-mode .bottom-bar,
+body.polar-mode .zoom-controls,
+body.polar-mode .popover {
+  border-color: rgba(245, 197, 66, 0.28);
+}
+
+body.polar-mode .bar-primary-btn,
+body.polar-mode .btn-solid,
+body.polar-mode .follow-stop-btn,
+body.polar-mode .preset-btn.active {
+  color: #102033;
+}
+
+body.polar-mode .bar-polar-btn {
+  background: linear-gradient(135deg, #b91c1c 0%, #991b1b 100%);
+  color: #fff6d6;
+  box-shadow: 0 0 14px rgba(245, 197, 66, 0.42);
+  border: 1px solid rgba(245, 197, 66, 0.55);
+}
+
+body.polar-mode .brand-fab {
+  background: linear-gradient(135deg, #b91c1c 0%, #7f1d1d 60%, #f5c542 100%);
+  box-shadow: 0 0 18px rgba(245, 197, 66, 0.4);
+}
+
+body.polar-mode .search-box:focus-within,
+body.polar-mode .dir-field,
+body.polar-mode .trip-card,
+body.polar-mode .kbd {
+  background: rgba(16, 36, 62, 0.92);
+  color: #f2f7ff;
+}
+
+body.polar-mode .pier-name {
+  color: #f2f7ff;
+  text-shadow:
+    -1.2px -1.2px 0 rgba(9, 24, 42, 0.95),
+    1.2px -1.2px 0 rgba(9, 24, 42, 0.95),
+    -1.2px 1.2px 0 rgba(9, 24, 42, 0.95),
+    1.2px 1.2px 0 rgba(9, 24, 42, 0.95),
+    0 1px 6px rgba(0, 0, 0, 0.55);
+}
+
+body.polar-mode .pier-anchor-dot {
+  background: #f5c542;
+  border-color: #0b1a2e;
+}
+
+body.polar-mode .vessel-callout {
+  background: rgba(12, 28, 49, 0.92);
+  color: #f8fbff;
+  border-color: rgba(245, 197, 66, 0.45);
+}
+
+body.polar-mode .vessel-preview-box {
+  background: radial-gradient(circle at 50% 24%, #1e4268 0%, #0d223b 62%, #071426 100%);
+  border-color: rgba(245, 197, 66, 0.35);
+}
+
+body.polar-mode .preview-badge {
+  background: rgba(185, 28, 28, 0.92);
+  color: #fff6d6;
+}
+
+body.polar-mode .toast {
+  background: linear-gradient(135deg, #10243e 0%, #0a192c 100%);
+  color: #ffd966;
+  border: 1px solid rgba(245, 197, 66, 0.45);
+}
+
+body.polar-mode .maplibregl-ctrl-attrib {
+  background: rgba(11, 26, 46, 0.78) !important;
+  color: #c5d7ee !important;
+}
+
+body.polar-mode .maplibregl-ctrl-attrib a {
+  color: #ffd966 !important;
+}
+
+body.polar-mode .bar-compass {
+  background: #0d2038;
+  color: #ffd966;
+}
+
+body.polar-mode .report-tile.safety {
+  background: rgba(180, 83, 9, 0.28);
+  color: #fde68a;
+  border-color: rgba(245, 197, 66, 0.35);
+}
+
+body.polar-mode .toggle.on {
+  background: #f5c542;
+}
+
+@media (max-width: 680px) {
+  .polar-label {
+    display: none;
+  }
+}
+
 /* ===== Right-Side Zoom Controls (+ / -) ===== */
 .zoom-controls {
   position: fixed;
